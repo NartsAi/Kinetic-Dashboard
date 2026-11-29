@@ -9,17 +9,20 @@ import { publishDashboard } from '../addon/publish.mjs';
 const dir = await mkdtemp(path.join(os.tmpdir(), 'kinetic-tablet-'));
 const homeAssistantDir = path.join(dir, 'homeassistant');
 await mkdir(homeAssistantDir);
-await publishDashboard({ homeAssistantDir, staticDir: path.resolve('addon'), config: {
+const config = {
+  cameras: Array.from({ length: 5 }, (_, i) => ({ id: 'camera.test_' + i, name: 'Camera ' + i })),
   house: [], rooms: [], pages: ['home', 'vehicle', 'theme'],
   vehicle: { name: 'Ford Ranger', appearance: 'ranger-xlt-artwork', lowFuelPct: 15, entities: { fuel_level: 'sensor.ranger_fuel' } }
-} });
+};
+const first = await publishDashboard({ homeAssistantDir, staticDir: path.resolve('addon'), config });
 // Model the same-origin HA Webpage card: the parent exposes the signed-in tablet
 // user's HA session and the published HTML borrows it. No admin login in the iframe.
 const server = http.createServer(async (req, res) => {
   const route = new URL(req.url, 'http://ha').pathname;
+  res.setHeader('Cache-Control', 'public, max-age=86400');
   if (route === '/dashboard-kinetic/home') {
     res.setHeader('Content-Type', 'text/html');
-    return res.end('<home-assistant></home-assistant><script>document.querySelector("home-assistant").hass={auth:{accessToken:"tablet-user-token",expired:false},user:{id:"tablet",name:"Tablet",is_admin:false}};</script><iframe title="Kinetic" style="width:100%;height:90vh" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="/local/kinetic/dash.html"></iframe>');
+    return res.end('<home-assistant></home-assistant><script>document.querySelector("home-assistant").hass={auth:{accessToken:"tablet-user-token",expired:false},user:{id:"tablet",name:"Tablet",is_admin:false}};</script><iframe title="Kinetic" style="width:100%;height:90vh" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="' + first.url + '"></iframe>');
   }
   const name = route.replace('/local/kinetic/', '');
   if (route.startsWith('/local/kinetic/') && ['dash.html', 'config.js', 'brand-logo.js', 'ranger-xlt.png'].includes(name)) {
@@ -52,6 +55,14 @@ try {
   assert.match(await frame.locator('#vehicle .vring b').textContent(), /72/);
   assert.equal(await frame.locator('#vehicle .vcar img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }), true);
   assert.deepEqual([...new Set(tokens)], ['tablet-user-token']);
+  assert.deepEqual(errors, []);
+  assert.equal(await frame.locator('body').evaluate(() => CONFIG.cameras.length), 5);
+  config.cameras.pop();
+  const second = await publishDashboard({ homeAssistantDir, staticDir: path.resolve('addon'), config });
+  assert.notEqual(first.url, second.url);
+  await page.reload();
+  await frame.locator('#st').filter({ hasText: 'LIVE' }).waitFor();
+  assert.equal(await frame.locator('body').evaluate(() => CONFIG.cameras.length), 4);
   assert.deepEqual(errors, []);
   console.log('Tablet embed passed: published dash.html, non-admin parent session, live vehicle telemetry and no embedded credentials.');
 } finally { await browser.close(); await new Promise(r => server.close(r)); await rm(dir, { recursive: true, force: true }); }

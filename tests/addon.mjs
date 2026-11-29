@@ -86,11 +86,11 @@ test('Ingress, admin authorization, routing, revisions and restart persistence',
     const saved = await (await request('/api/config', 'PUT', { revision: null, config })).json();
     assert.ok(saved.revision);
     const publication = await (await request('/api/publish', 'POST')).json();
-    assert.equal(publication.url, '/local/kinetic/dash.html');
+    assert.match(publication.url, /^\/local\/kinetic\/dash\.html\?publication=/);
     assert.match(publication.dashboard_yaml, /type: panel/);
     const exportedConfig = await readFile(path.join(homeAssistantDir, 'www/kinetic/config.js'), 'utf8');
     assert.match(exportedConfig, /"token":""/); assert.doesNotMatch(exportedConfig, /Bearer|admin|SUPERVISOR|hassio_ingress/);
-    assert.equal(await readFile(path.join(homeAssistantDir, 'www/kinetic/dash.html'), 'utf8'), await readFile('addon/dash.html', 'utf8'));
+    assert.match(await readFile(path.join(homeAssistantDir, 'www/kinetic/dash.html'), 'utf8'), /config\.js\?kinetic=/);
     assert.equal((await request('/api/publish', 'POST')).status, 200);
     assert.equal((await request('/api/config', 'PUT', { revision: null, config })).status, 409);
     assert.equal((await request('/')).headers.get('location'), base + '/dash.html');
