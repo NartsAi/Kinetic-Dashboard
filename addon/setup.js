@@ -101,9 +101,9 @@ async function refreshStorage() {
   $('storage').hidden = false;
   $('storage-location').value = info.location;
   const published = info.publication;
-  $('storage-info').textContent = 'Active file: ' + info.config_path + '\\nRevision: ' + (info.revision || 'Not saved') +
-    '\\nTablet: ' + (published ? 'last published ' + published.updated + (published.revision === info.revision ? ' — matches saved configuration' : ' — republish required') : 'Not published') +
-    '\\nAccessible file: ' + info.accessible_path;
+  $('storage-info').textContent = 'Active file: ' + info.config_path + '\nRevision: ' + (info.revision || 'Not saved') +
+    '\nTablet: ' + (published ? 'last published ' + published.updated + (published.revision === info.revision ? ' — matches saved configuration' : ' — republish required') : 'Not published') +
+    '\nAccessible file: ' + info.accessible_path;
 }
 async function storageAction(action) {
   try { await action(); } catch (e) { status(e.message); }

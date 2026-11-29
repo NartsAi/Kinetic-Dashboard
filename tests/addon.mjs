@@ -74,6 +74,8 @@ test('Ingress, admin authorization, routing, revisions and restart persistence',
     assert.equal((await request('/')).headers.get('location'), base + '/setup.html');
     assert.equal((await request('/api/config', 'GET', undefined, 'invalid')).status, 401);
     assert.equal((await request('/api/config', 'GET', undefined, 'regular')).status, 403);
+    assert.equal((await request('/api/storage', 'GET', undefined, 'regular')).status, 403);
+    assert.equal((await request('/api/storage', 'PUT', { location: 'accessible', revision: null }, 'regular')).status, 403);
     assert.equal((await request('/api/publish', 'POST', undefined, 'regular')).status, 403);
     assert.equal((await request('/api/publish', 'POST')).status, 409);
     assert.equal((await request('/api/config', 'PUT', {}, 'admin', { 'Sec-Fetch-Site': 'cross-site' })).status, 403);

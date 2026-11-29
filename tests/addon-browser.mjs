@@ -12,7 +12,8 @@ const inventory = { areas: [{ area_id: 'living', name: 'Living room' }], devices
 const result = { 'auth/current_user': { is_admin: true }, 'config/area_registry/list': inventory.areas, 'config/device_registry/list': inventory.devices, 'config/entity_registry/list': inventory.entities, get_states: inventory.states };
 inventory.states.push(...['front', 'tablet'].map(id => ({ entity_id: 'camera.' + id, state: 'idle', attributes: { friendly_name: id } })));
 inventory.states.push(...['living', 'office'].map(id => ({ entity_id: 'climate.' + id, state: 'heat', attributes: { friendly_name: id, current_temperature: 21, temperature: 20, min_temp: 10, max_temp: 30, hvac_modes: ['off', 'heat', 'cool'] } })));
-const server = createServer({ dataDir: dir, homeAssistantDir, staticDir: path.resolve('addon'), trustedPeer: '127.0.0.1', requestHA: async (_, commands) => commands.map(c => result[c.type]) });
+const accessibleDir = path.join(dir, 'accessible'); await mkdir(accessibleDir);
+const server = createServer({ dataDir: dir, accessibleDir, homeAssistantDir, staticDir: path.resolve('addon'), trustedPeer: '127.0.0.1', requestHA: async (_, commands) => commands.map(c => result[c.type]) });
 // Simulate Supervisor stripping the prefix and adding the trusted header.
 server.prependListener('request', req => { req.url = req.url.replace(prefix, '') || '/'; req.headers['x-ingress-path'] = prefix; });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -76,9 +77,24 @@ try {
     await page.locator('input[data-entity-id="climate.office"]').check();
     await page.locator('#apply-features').click();
     assert.ok(!JSON.parse(await page.locator('#config').inputValue()).disabledEntities.includes('climate.office'));
+    await page.locator('#storage-view').click();
+    await page.waitForFunction(() => document.getElementById('storage-json').value.includes('"revision"'));
+    const exported = JSON.parse(await page.locator('#storage-json').inputValue());
+    assert.equal(exported.config.brand.name, 'Our home');
+    await page.locator('#storage-location').selectOption('accessible');
+    await page.locator('#storage-move').click();
+    await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Storage location updated.'));
+    assert.match(await page.locator('#storage-info').textContent(), /accessible/);
+    await page.reload();
+    await page.locator('#areas').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#storage-location').inputValue(), 'accessible');
+    await page.locator('#storage-import').setInputFiles({ name: 'restore.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) });
+    await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Imported into editor.'));
+    assert.equal(JSON.parse(await page.locator('#config').inputValue()).brand.name, 'Our home');
     await page.locator('#publish').click();
     await page.locator('#tablet-result').waitFor({ state: 'visible' });
     assert.match(await page.locator('#tablet-yaml').inputValue(), /\/local\/kinetic\/dash.html/);
+    assert.match(await page.locator('#storage-info').textContent(), /matches saved configuration/);
     await page.close();
   }
   console.log('Add-on browser tests passed: phone/tablet wizard, save, dashboard boot and persisted configuration');
