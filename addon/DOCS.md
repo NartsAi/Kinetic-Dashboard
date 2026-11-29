@@ -98,3 +98,13 @@ Open dashboard Settings as an administrator and look for **Manage features and m
 
 Use **Common missing features** to map weather, alarm and indoor/outdoor temperature sensors. Click **Apply feature changes to editor**, review the resulting JSON, then **Save and open dashboard**. Unrelated advanced configuration is retained. For other feature mappings, the JSON editor remains available. Refresh discovery after changing integrations; this reloads the last saved configuration, so save or copy unsaved work first.
 
+
+## Storage controls (1.9.1)
+
+Setup → Storage and saved configuration shows the active file, revision and tablet publication timestamp. View/download exports the saved revision/config JSON envelope; unsaved editor changes are excluded. Import loads JSON into the editor for review; normal Save validates it before applying.
+
+Existing installations keep /data/dashboard.json. Choose Accessible add-on configuration and Move saved configuration to migrate to /config/dashboard.json inside Kinetic. Studio Code Server or Samba exposes this as /addon_configs/<addon-id>/dashboard.json when configured to access add-on configuration folders. Restart the upgraded add-on to mount this folder first.
+
+Migration retains the source file and creates source/destination backups under /data/storage-backups/<unique-id>/. The active location pointer remains /data/storage.json. Do not edit that pointer. Both locations remain part of add-on backup storage. Moving back also preserves a backup. Only the selected file is active; no automatic two-way sync occurs. Keep revision/config envelope fields when editing externally, close other setup sessions, and refresh setup afterward. Invalid files report an error instead of resetting configuration.
+
+Tablet files remain www/kinetic/ and require explicit publication. Storage status flags older or untracked published revisions. A matching revision compares configuration only; republish after engine updates as well. Storage controls require an HA administrator through Ingress.

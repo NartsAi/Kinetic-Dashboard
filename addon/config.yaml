@@ -1,5 +1,5 @@
 name: Kinetic Dashboard
-version: "1.9.0"
+version: "1.9.1"
 slug: kinetic_dashboard
 description: Kinetic dashboard with Ingress, automatic discovery and persistent setup
 url: https://github.com/NartsAi/Kinetic-Dashboard
@@ -15,6 +15,9 @@ panel_icon: mdi:view-dashboard
 panel_title: Kinetic
 panel_admin: false
 map:
+  - type: addon_config
+    path: /config
+    read_only: false
   - type: homeassistant_config
     path: /homeassistant
     read_only: false

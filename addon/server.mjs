@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { createStorage } from './storage.mjs';
 import { publishDashboard } from './publish.mjs';
 
 // No Supervisor credential is needed: every HA request uses the current user's token.
@@ -43,13 +44,10 @@ export function validateConfig(config) {
   return config;
 }
 
-export function createServer({ dataDir = '/data', staticDir = path.dirname(fileURLToPath(import.meta.url)), trustedPeer = '172.30.32.2', requestHA = haRequest, homeAssistantDir = '/homeassistant' } = {}) {
-  const configFile = path.join(dataDir, 'dashboard.json');
+export function createServer({ dataDir = '/data', staticDir = path.dirname(fileURLToPath(import.meta.url)), trustedPeer = '172.30.32.2', requestHA = haRequest, homeAssistantDir = '/homeassistant', accessibleDir = '/config' } = {}) {
+  const storage = createStorage(dataDir, accessibleDir, validateConfig);
+  const load = storage.load;
   let saving = Promise.resolve();
-  const load = async () => {
-    try { return JSON.parse(await readFile(configFile, 'utf8')); }
-    catch (e) { if (e.code === 'ENOENT') return null; throw e; }
-  };
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -73,13 +71,33 @@ export function createServer({ dataDir = '/data', staticDir = path.dirname(fileU
         if (!match) return reply(401, { error: 'Home Assistant sign-in required' });
         const [user] = await requestHA(match[1], [{ type: 'auth/current_user' }]);
         if (!user?.is_admin) return reply(403, { error: 'An administrator must configure Kinetic' });
+        if (route === '/api/storage' && req.method === 'GET') {
+          await saving.catch(() => {});
+          let publication = null;
+          try { publication = JSON.parse(await readFile(path.join(homeAssistantDir, 'www/kinetic/.kinetic-publisher.json'), 'utf8')); }
+          catch (e) { if (e.code !== 'ENOENT') throw e; }
+          return reply(200, { ...await storage.status(), publication });
+        }
+        if (route === '/api/storage' && req.method === 'PUT') {
+          const chunks = []; let size = 0;
+          for await (const chunk of req) { size += chunk.length; if (size > 4096) return reply(413, { error: 'Request too large' }); chunks.push(chunk); }
+          let input;
+          try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return reply(400, { error: 'Invalid JSON' }); }
+          if (!input || typeof input !== 'object') return reply(400, { error: 'Expected storage settings' });
+          const move = saving.catch(() => {}).then(async () => {
+            await storage.migrate(input.location, input.revision);
+            return storage.status();
+          });
+          saving = move;
+          return reply(200, await move);
+        }
         if (route === '/api/publish' && req.method === 'POST') {
           const saved = await load();
           if (!saved) return reply(409, { error: 'Save your dashboard configuration before publishing.' });
           // Serialize with saves and other publishes so a file set cannot be interleaved.
           const publish = saving.catch(() => {}).then(async () => {
             const current = await load();
-            return publishDashboard({ config: validateConfig(current.config), staticDir, homeAssistantDir });
+            return publishDashboard({ config: validateConfig(current.config), staticDir, homeAssistantDir, revision: current.revision });
           });
           saving = publish;
           return reply(200, await publish);
@@ -100,10 +118,7 @@ export function createServer({ dataDir = '/data', staticDir = path.dirname(fileU
             const prior = await load();
             if (input.revision !== (prior?.revision ?? null)) throw Object.assign(new Error('Configuration changed. Reload before saving.'), { status: 409 });
             const next = { revision: randomUUID(), config };
-            await mkdir(dataDir, { recursive: true });
-            const tmp = configFile + '.' + randomUUID() + '.tmp';
-            await writeFile(tmp, JSON.stringify(next, null, 2), { mode: 0o600 });
-            await rename(tmp, configFile);
+            await storage.save(next);
             return next;
           });
           saving = save;

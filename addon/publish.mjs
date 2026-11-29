@@ -14,7 +14,7 @@ views:
 `;
 
 // Only this dedicated directory is published. No HA dashboard/storage files are edited.
-export async function publishDashboard({ config, staticDir, homeAssistantDir = '/homeassistant' }) {
+export async function publishDashboard({ config, staticDir, homeAssistantDir = '/homeassistant', revision = null }) {
   try { await realpath(homeAssistantDir); }
   catch { throw Object.assign(new Error('Home Assistant config folder is not mounted. Update the add-on and restart it before publishing.'), { status: 503 }); }
   const folder = path.join(homeAssistantDir, 'www', 'kinetic');
@@ -34,7 +34,7 @@ export async function publishDashboard({ config, staticDir, homeAssistantDir = '
     await rename(tmp, path.join(folder, name));
   };
   // Mark ownership before installing assets, so an interrupted publish can be retried.
-  await put(marker, JSON.stringify({ publisher: 'kinetic-dashboard', updated: new Date().toISOString() }));
+  await put(marker, JSON.stringify({ publisher: 'kinetic-dashboard', revision, updated: new Date().toISOString() }));
   for (const [name, content] of assets) await put(name, content);
   await put('config.js', script);
   await put('tablet-dashboard.yaml', TABLET_DASHBOARD_YAML);

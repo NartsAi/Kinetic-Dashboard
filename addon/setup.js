@@ -51,6 +51,7 @@ async function connect() {
     $('name').value = saved.config.brand?.name || 'My home';
     $('review').hidden = false;
     $('tablet').hidden = false;
+    await refreshStorage();
     discovery = await api('discovery');
     manage(saved.config);
     $('counts').textContent = `${discovery.areas.length} areas · ${discovery.devices.length} devices · ${discovery.entities.length} entities. Unassigned cameras, climate, media and calendars are also included.`;
@@ -70,6 +71,7 @@ $('publish').onclick = async () => {
   try {
     status('Publishing your last saved configuration to Home Assistant…');
     const result = await api('publish', { method: 'POST' });
+    await refreshStorage();
     $('tablet-yaml').value = result.dashboard_yaml; $('tablet-result').hidden = false;
     status('Published at ' + result.url + '. Create a non-admin-only HA dashboard using the YAML below, then select it as the tablet user’s default dashboard. If www was just created, restart Home Assistant once.');
   } catch (e) { status(e.message); } finally { $('publish').disabled = false; }
@@ -93,4 +95,49 @@ $('save').onclick = async () => {
     revision = saved.revision; location.href = 'dash.html';
   } catch (e) { status(e.message); } finally { $('save').disabled = false; }
 };
+
+async function refreshStorage() {
+  const info = await api('storage');
+  $('storage').hidden = false;
+  $('storage-location').value = info.location;
+  const published = info.publication;
+  $('storage-info').textContent = 'Active file: ' + info.config_path + '\\nRevision: ' + (info.revision || 'Not saved') +
+    '\\nTablet: ' + (published ? 'last published ' + published.updated + (published.revision === info.revision ? ' — matches saved configuration' : ' — republish required') : 'Not published') +
+    '\\nAccessible file: ' + info.accessible_path;
+}
+async function storageAction(action) {
+  try { await action(); } catch (e) { status(e.message); }
+}
+$('storage-refresh').onclick = () => storageAction(refreshStorage);
+$('storage-move').onclick = () => storageAction(async () => {
+  $('storage-move').disabled = true;
+  try {
+    await api('storage', { method: 'PUT', body: JSON.stringify({ location: $('storage-location').value, revision }) });
+    await refreshStorage();
+    status('Storage location updated. Source retained and migration backups created. Unsaved editor changes are unchanged.');
+  } finally { $('storage-move').disabled = false; }
+});
+async function savedExport() {
+  const saved = await api('config');
+  const json = JSON.stringify(saved, null, 2);
+  $('storage-json').value = json;
+  $('storage-json').closest('details').open = true;
+  return json;
+}
+$('storage-view').onclick = () => storageAction(savedExport);
+$('storage-download').onclick = () => storageAction(async () => {
+  const json = await savedExport();
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const link = document.createElement('a'); link.href = url; link.download = 'kinetic-dashboard.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('storage-import').onchange = () => storageAction(async () => {
+  const file = $('storage-import').files[0]; if (!file) return;
+  if (file.size > 524288) throw Error('Configuration is too large');
+  const input = JSON.parse(await file.text());
+  const config = input && Object.hasOwn(input, 'revision') && Object.hasOwn(input, 'config') ? input.config : input;
+  if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Expected a configuration object');
+  $('config').value = JSON.stringify(config, null, 2); manage(config);
+  status('Imported into editor. Review, then save. Server validation runs before replacing the saved configuration.');
+});
 try { await authReturn(); await connect(); } catch (e) { status(e.message); }

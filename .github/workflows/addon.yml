@@ -17,7 +17,7 @@ jobs:
           cmp dash.html addon/dash.html
           cmp brand-logo.js addon/brand-logo.js
       - name: Backend tests
-        run: node --test tests/addon.mjs
+        run: node --test tests/addon.mjs tests/storage.mjs
       - name: Install browser
         run: |
           npm install --no-audit --no-fund
