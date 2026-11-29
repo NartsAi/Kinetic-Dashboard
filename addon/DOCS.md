@@ -108,3 +108,7 @@ Existing installations keep /data/dashboard.json. Choose Accessible add-on confi
 Migration retains the source file and creates source/destination backups under /data/storage-backups/<unique-id>/. The active location pointer remains /data/storage.json. Do not edit that pointer. Both locations remain part of add-on backup storage. Moving back also preserves a backup. Only the selected file is active; no automatic two-way sync occurs. Keep revision/config envelope fields when editing externally, close other setup sessions, and refresh setup afterward. Invalid files report an error instead of resetting configuration.
 
 Tablet files remain www/kinetic/ and require explicit publication. Storage status flags older or untracked published revisions. A matching revision compares configuration only; republish after engine updates as well. Storage controls require an HA administrator through Ingress.
+
+## Tablet cache fix (1.9.2)
+
+Published pages now request fresh configuration on every load. After upgrading, publish and replace the tablet iframe YAML with the generated versioned URL once to escape cached HTML. Future configuration publications appear when that page reloads. Republish after saving or upgrading. Storage status shows published Home/Security camera counts and URL. Completion is recorded only after all files are written.

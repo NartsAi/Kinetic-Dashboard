@@ -73,7 +73,7 @@ $('publish').onclick = async () => {
     const result = await api('publish', { method: 'POST' });
     await refreshStorage();
     $('tablet-yaml').value = result.dashboard_yaml; $('tablet-result').hidden = false;
-    status('Published at ' + result.url + '. Create a non-admin-only HA dashboard using the YAML below, then select it as the tablet user’s default dashboard. If www was just created, restart Home Assistant once.');
+    status('Published at ' + result.url + '. Replace your tablet dashboard YAML with the versioned YAML below to bypass its cached page, then select it as the tablet user’s default dashboard. If www was just created, restart Home Assistant once.');
   } catch (e) { status(e.message); } finally { $('publish').disabled = false; }
 };
 $('generate').onclick = () => {
@@ -103,7 +103,7 @@ async function refreshStorage() {
   const published = info.publication;
   $('storage-info').textContent = 'Active file: ' + info.config_path + '\nRevision: ' + (info.revision || 'Not saved') +
     '\nTablet: ' + (published ? 'last published ' + published.updated + (published.revision === info.revision ? ' — matches saved configuration' : ' — republish required') : 'Not published') +
-    '\nAccessible file: ' + info.accessible_path;
+    '\nPublished camera selections: Home ' + (published?.cameras ?? 'unknown') + ', Security ' + (published?.security ?? 'unknown') + '\nPublished URL: ' + (published?.url || '/local/kinetic/dash.html') + '\nAccessible file: ' + info.accessible_path;
 }
 async function storageAction(action) {
   try { await action(); } catch (e) { status(e.message); }
