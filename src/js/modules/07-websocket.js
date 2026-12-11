@@ -16,7 +16,7 @@ function covMove(id) {
 }
 let covT = 0; function covTick() { clearTimeout(covT); if (Object.keys(COVMV).length) covT = setTimeout(() => { updTiles(); covTick(); }, 1500); }
 function call(domain, service, entity_id, data) { send({ type: "call_service", domain: domain, service: service, service_data: data || {}, target: { entity_id: entity_id } }); }
-function setStatus(ok, text) { const s = $("#st"); s.textContent = text || (ok ? "LIVE" : "OFFLINE"); s.classList.toggle("bad", !ok); window.KINETIC_DIAGNOSTICS.connection = s.textContent; window.KINETIC_DIAGNOSTICS.render(); }
+function setStatus(ok, text) { if (!ok) { petConnected = false; if (curPg() === "pets") queuePg(); } const s = $("#st"); s.textContent = text || (ok ? "LIVE" : "OFFLINE"); s.classList.toggle("bad", !ok); window.KINETIC_DIAGNOSTICS.connection = s.textContent; window.KINETIC_DIAGNOSTICS.render(); }
 // who is signed in? 1) the Home Assistant page around the iframe  2) the frontend's own login in this browser  3) the token in CONFIG
 let identDone = false;
 function setUser(u) {
@@ -61,11 +61,11 @@ function openWs(tk) {
     else if (m.type === "auth_invalid") authBad();
     else if (m.type === "auth_ok") {
       setStatus(true); hideLogin();
-      send({ type: "get_states" }, list => { list.forEach(setState); palTick(); vGroups(); buildDep(); drawGsum(); if (cards[MAIN]) render(MAIN); if (!identDone) identify(); batTick(); tick(); bootMark("s"); queueNotif(); setTimeout(bootGo, 1400); if (camPage()) startCams(); if (onRooms) { if (curRoom) drawRoom(curRoom.id); else updRooms(); } });
+      send({ type: "get_states" }, list => { petSnapshot(list); list.forEach(setState); palTick(); vGroups(); buildDep(); drawGsum(); if (cards[MAIN]) render(MAIN); if (!identDone) identify(); batTick(); tick(); bootMark("s"); queueNotif(); setTimeout(bootGo, 1400); if (camPage()) startCams(); if (onRooms) { if (curRoom) drawRoom(curRoom.id); else updRooms(); } });
       send({ type: "subscribe_events", event_type: "state_changed" });
       loadFc(); loadFcH(); evBtn(); if (curPg() === "energy") { en.busy = false; loadEnergy(); }
     } else if (m.type === "result" && pending[m.id]) { try { pending[m.id](m.result, m); } catch (x) {} delete pending[m.id]; }
-    else if (m.type === "event") { if (m.event && m.event.event_type === "state_changed") skewSample(Date.now() - Date.parse(m.event.time_fired)); if (subs[m.id]) subs[m.id](m.event); else if (m.event.data && m.event.data.new_state) setState(m.event.data.new_state); }
+    else if (m.type === "event") { if (m.event && m.event.event_type === "state_changed") skewSample(Date.now() - Date.parse(m.event.time_fired)); if (subs[m.id]) subs[m.id](m.event); else if (m.event.data && m.event.data.new_state) setState(m.event.data.new_state); else if (m.event.event_type === "state_changed") petRemoved(m.event.data?.entity_id); }
   };
   ws.onclose = () => { if (loginUp) return; setStatus(false); setTimeout(connect, 3000); };
 }

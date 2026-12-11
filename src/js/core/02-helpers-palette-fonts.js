@@ -64,7 +64,7 @@ applyPal();
 let PAL_SEEN = palMode(); const palTick = () => { if (PAL.mode !== "sun" && PAL.mode !== "time") return; const m = palMode(); if (m !== PAL_SEEN) { PAL_SEEN = m; themeFx(applyPal); if (curPg() === "theme") drawPalette(); } };
 setInterval(palTick, 20000); document.addEventListener("visibilitychange", () => { if (!document.hidden) palTick(); });
 try { const mq0 = window.matchMedia("(prefers-color-scheme: light)"); mq0.addEventListener("change", () => { if (PAL.mode === "auto") themeFx(applyPal); }); } catch (x) {}
-const onHome = () => !/^#(climate|events|rooms|security|weather|energy|irrigation|scenes|media|theme|vehicle|hazards|view|camera)/.test(location.hash);
+const onHome = () => !/^#(climate|events|rooms|security|weather|energy|irrigation|scenes|media|theme|vehicle|pets|hazards|view|camera)/.test(location.hash);
 const onView = () => /^#(view|camera)/.test(location.hash);
 const onSec = () => location.hash === "#security";
 const camPage = () => onHome() || onSec() || onView();

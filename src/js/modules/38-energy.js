@@ -149,9 +149,9 @@ function route() {
     if (h0 && !PAGE_ON(h0) && h0 !== "home") { location.replace("#" + (PAGE_ON("home") ? "home" : lp)); return; }
     if ((!h0 || h0 === "home") && !PAGE_ON("home")) { location.replace("#" + lp); return; }
     if (h0 === "security" && /^#security\/detections/.test(location.hash) && !ruSec("detections")) { location.replace("#security"); return; } }
-  const h = location.hash.slice(1).split("/"), k = h[0] === "camera" ? "view" : h[0], p = ["climate", "events", "rooms", "security", "weather", "energy", "irrigation", "scenes", "media", "theme", "vehicle", "hazards", "view"].indexOf(k) > -1 ? k : "home", pg = p === "rooms" ? "roomspg" : p;
+  const h = location.hash.slice(1).split("/"), k = h[0] === "camera" ? "view" : h[0], p = ["climate", "events", "rooms", "security", "weather", "energy", "irrigation", "scenes", "media", "theme", "vehicle", "pets", "hazards", "view"].indexOf(k) > -1 ? k : "home", pg = p === "rooms" ? "roomspg" : p;
   $("#vw").className = p === "view" ? $("#vw").className : ""; document.body.classList.toggle("vwb", p === "view"); if (p === "view") vwFull(); else vwFullOff(); if (p !== "view") document.querySelectorAll("#vw .cam.ls, #vw .cam.nfs").forEach(e => camLandOff(e, true));
-  ["home", "climate", "events", "roomspg", "security", "weather", "energy", "irrigation", "scenes", "media", "theme", "vehicle", "hazards"].forEach(x => $("#" + x).classList.toggle("on", x === pg));
+  ["home", "climate", "events", "roomspg", "security", "weather", "energy", "irrigation", "scenes", "media", "theme", "vehicle", "pets", "hazards"].forEach(x => $("#" + x).classList.toggle("on", x === pg));
   { const t = $("#ttl"), back = p === "home" || !PAGE_ON("home") ? "" : p === "rooms" && h[1] ? "#rooms" : p === "view" ? (VW.back && VW.back !== location.hash ? VW.back : "#home") : "#home";   // phone: the page title is the back button (room -> Rooms, any other page -> Home)
     t.innerHTML = (back ? '<svg class="tbc" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' : "") + "<span>" + p.charAt(0).toUpperCase() + p.slice(1) + "</span>"; t.dataset.back = back; t.classList.toggle("bk", !!back); }
   { const el = $("#" + pg); if (el && el !== lastPg && bootDone) { if (pg === "energy" && !en.data) pgHold(el, 900); else pgEnter(el); } lastPg = el; if (el) lazyIn(el); }
@@ -184,6 +184,7 @@ function route() {
   if (p === "theme") drawPalette();
   npSheet = false; npRender();
   if (p === "vehicle") drawVehicle();
+  if (p === "pets") drawPets();
   if (p === "hazards") { HZ.vb = null; HZ.slide = 0; HZ.view = HZ.view || (states["zone.home"] ? "home" : "ni"); requestAnimationFrame(drawHaz); }
   if (h[0] === "disarm") alarmLink("disarm"); else if (h[0] === "arm") alarmLink("arm_" + (h[1] || "away"));
   if (h[0] === "notifications" || h[0] === "active" || h[0] === "batteries") { npTab = h[0] === "active" ? "active" : h[0] === "batteries" ? "batteries" : "alerts"; npGo = h[0] === "active" && h[1] ? { s: h[1], t: Date.now() } : null; document.body.classList.add("np-open"); drawNotif(); }
@@ -234,7 +235,7 @@ $("#hb").onclick = () => document.body.classList.toggle("nav-open");
 $("#ttl").onclick = () => { const b = $("#ttl").dataset.back; if (b && isMobile()) location.hash = b; };
 $("#bd").onclick = () => document.body.classList.remove("nav-open");
 const mq = window.matchMedia("(max-width:760px)"); if (mq.addEventListener) mq.addEventListener("change", route); else mq.addListener(route);
-["rooms", "climate", "security", "weather", "energy", "irrigation", "scenes", "media", "events", "vehicle", "hazards", "theme"].forEach(p => { if (!PAGE_ON(p)) $$('a[href="#' + p + '"]').forEach(a => a.remove()); });
+["rooms", "climate", "security", "weather", "energy", "irrigation", "scenes", "media", "events", "vehicle", "pets", "hazards", "theme"].forEach(p => { if (!PAGE_ON(p)) $$('a[href="#' + p + '"]').forEach(a => a.remove()); });
 // Opened from a notification through the Home Assistant page that holds this dashboard in an iframe: the target page rides on the outer
 // address (…/your-dashboard/0#view/driveway or …?go=view/driveway). Read it once at start-up and again whenever the outer address changes.
 (function () {

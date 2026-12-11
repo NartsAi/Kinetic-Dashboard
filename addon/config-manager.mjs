@@ -1,6 +1,7 @@
+import { PET_FIELDS, discoverPetMapping, validatePetMapping } from './petkit.mjs';
 import { renderEntityGroups } from './entity-groups.mjs';
 export const VEHICLE_FIELDS = ['fuel_level', 'range_liquid', 'odometer', 'lock', 'ignition_state', 'park_brake_status', 'distance_start', 'average_speed_start', 'liquid_consumption_start', 'distance_reset', 'average_speed_reset', 'liquid_consumption_reset', 'eco_score_bonus_range', 'eco_score_acceleration', 'eco_score_constant', 'eco_score_free_wheel', 'window_status_front_left', 'window_status_front_right', 'window_status_rear_left', 'window_status_rear_right', 'sunroof_status', 'deck_lid', 'deck_lid_lock', 'starter_battery_state', 'low_brake_fluid_warning', 'low_coolant_level_warning', 'engine_light_warning', 'low_wash_water_warning'];
-export const PAGES = ['home', 'rooms', 'climate', 'security', 'weather', 'energy', 'irrigation', 'scenes', 'media', 'events', 'vehicle', 'hazards', 'theme'];
+export const PAGES = ['home', 'rooms', 'climate', 'security', 'weather', 'energy', 'irrigation', 'scenes', 'media', 'events', 'vehicle', 'pets', 'hazards', 'theme'];
 export function diagnostics(config, inventory) {
   const states = new Map(inventory.states.map(s => [s.entity_id, s]));
   const issues = [];
@@ -9,7 +10,7 @@ export function diagnostics(config, inventory) {
   if (Array.isArray(config.pages) && !config.pages.includes('vehicle')) issues.push('Vehicle is hidden by the enabled pages setting.');
   const seen = new Set();
   function walk(value) {
-    if (typeof value === 'string' && /^(sensor|binary_sensor|light|switch|cover|fan|climate|camera|media_player|weather|calendar|alarm_control_panel|device_tracker|input_boolean|input_text|script|timer)\.[a-z0-9_]+$/.test(value)) {
+    if (typeof value === 'string' && /^(sensor|binary_sensor|light|switch|cover|fan|climate|camera|media_player|weather|calendar|alarm_control_panel|device_tracker|input_boolean|input_text|script|timer|number|button|image)\.[a-z0-9_]+$/.test(value)) {
       if (seen.has(value)) return; seen.add(value);
       const state = states.get(value);
       if (!state) issues.push(value + ': not found in current states (removed, renamed, disabled or inaccessible).');
@@ -88,6 +89,40 @@ export function renderManager(config, inventory, apply) {
     if (index === 6) { extra = add('details', '', vehicleGroup); add('summary', 'Optional trips, windows, eco and health sensors', extra); }
     const input = inputField(key.replaceAll('_', ' '), vehicle.entities?.[key], 'vehicle-' + key, index < 6 ? vehicleGroup : extra); input.setAttribute('list', datalist.id); bindings.set(key, input);
   }
+  const petGroup = add('details');
+  add('summary', 'Pets · PETKIT Purobot Ultra', petGroup);
+  const petEnabledLabel = add('label', '', petGroup), petEnabled = add('input', '', petEnabledLabel);
+  petEnabled.type = 'checkbox'; petEnabled.id = 'pets-enabled'; petEnabled.checked = !!config.pets;
+  petEnabledLabel.append(document.createTextNode(' Enable Pets'));
+  petEnabled.onchange = () => { pages.get('pets').checked = petEnabled.checked; };
+  const petName = inputField('Device name', config.pets?.name || 'Purobot Ultra', 'pets-name', petGroup);
+  add('p', 'Select your PETKIT device to suggest mappings. Review each entity before applying. Blank fields are optional.', petGroup);
+  const deviceLabel = add('label', 'PETKIT device', petGroup), petDevice = add('select', '', petGroup);
+  petDevice.id = deviceLabel.htmlFor = 'pets-device';
+  add('option', 'Select device', petDevice).value = '';
+  for (const device of inventory.devices || []) {
+    if (!/purobot.*ultra|\\bt6\\b/i.test(device.model || '') ||
+        !(inventory.entities || []).some(e => e.platform === 'petkit' && e.device_id === device.id)) continue;
+    add('option', device.name_by_user || device.name || 'Purobot Ultra', petDevice).value = device.id;
+  }
+  const petFields = new Map();
+  for (const [key, [, label]] of Object.entries(PET_FIELDS)) {
+    const input = inputField(label, config.pets?.entities?.[key], 'pets-' + key, petGroup);
+    input.setAttribute('list', datalist.id);
+    petFields.set(key, input);
+  }
+  const suggestion = add('button', 'Suggest entity mappings', petGroup);
+  suggestion.id = 'pets-suggest';
+  suggestion.onclick = () => {
+    if (!petDevice.value) return;
+    const proposed = discoverPetMapping(inventory, petDevice.value);
+    for (const [key, id] of Object.entries(proposed)) {
+      const input = petFields.get(key);
+      if (!input.value.trim()) input.value = id;
+    }
+    petEnabled.checked = true;
+    petEnabled.onchange();
+  };
   const slots = add('details'); add('summary', 'Common missing features', slots);
   const simple = new Map();
   for (const [key, label] of [['weather', 'Weather entity'], ['alarm', 'Alarm panel entity'], ['outside', 'Outside temperature entity'], ['indoor', 'Indoor temperature entity']]) {
@@ -105,6 +140,12 @@ export function renderManager(config, inventory, apply) {
         next.vehicle = { lowFuelPct: 15, ...next.vehicle, name: name.value.trim(), prefix: prefix.value.trim(), plate: plate.value.trim(), appearance: appearance.value, color: paint.value, photo: photo.value.trim(), entities: { ...next.vehicle?.entities } };
         for (const [key, input] of bindings) { const id = input.value.trim(); if (id && !/^(sensor|binary_sensor)\.[a-z0-9_]+$/.test(id)) throw Error('Vehicle mappings must be sensor or binary_sensor entity IDs: ' + key); next.vehicle.entities[key] = id; }
       } else next.vehicle = null;
+      if (petEnabled.checked) {
+        next.pets = { ...next.pets, name: petName.value.trim(), entities: Object.fromEntries(
+          [...petFields].map(([key, input]) => [key, input.value.trim()]).filter(([, id]) => id)
+        ) };
+        validatePetMapping(next.pets);
+      } else if (next.pets) next.pets = null;
       for (const [key, input] of simple) next[key] = input.value.trim();
       applyEntityGroups(next);
       apply(next); renderManager(next, inventory, apply);

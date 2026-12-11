@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 - 2026-12-12
+
+- Add the Pets panel for PETKIT Purobot Ultra with configurable entity discovery, device status, toileting history and selected controls.
+
 ## 1.9.0 - 2026-11-21
 
 - Vehicle preset dropdown, editable paint colour/preview and white Ranger XLT artwork.

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createServer, validateConfig, haRequest } from '../addon/server.mjs';
 import { discover } from '../addon/discovery.mjs';
+import { discoverPetMapping } from '../addon/petkit.mjs';
 import { diagnostics } from '../addon/config-manager.mjs';
 import { publishDashboard } from '../addon/publish.mjs';
 import { entityReferences, updateEntityEnabled } from '../addon/entity-groups.mjs';
@@ -50,6 +51,21 @@ test('discovery respects overrides, disabled entities and device inheritance', (
   assert.deepEqual(discover(inventory, ['b']).house[0].lights, ['light.override']);
 });
 
+test('PETKIT discovery uses exact registered entities on the selected device', () => {
+  const entities = [
+    { entity_id: 'button.renamed_scoop', translation_key: 'start_scoop' },
+    { entity_id: 'switch.custom_privacy', original_name: 'Privacy mode' },
+    { entity_id: 'switch.power', translation_key: 'power', device_id: 'other' },
+    { entity_id: 'switch.camera', translation_key: 'camera' },
+    { entity_id: 'light.disabled', translation_key: 'light', disabled_by: 'user' },
+    { entity_id: 'binary_sensor.light', translation_key: 'light' },
+  ].map(e => ({ platform: 'petkit', device_id: 't6', ...e }));
+  assert.deepEqual(discoverPetMapping({ entities, states: entities }, 't6'), {
+    scoop: 'button.renamed_scoop', privacy: 'switch.custom_privacy',
+  });
+  assert.throws(() => validateConfig({ pets: { entities: { scoop: 'switch.power' } } }), /requires a button/);
+});
+
 test('configuration rejects credentials and prototype pollution', () => {
   for (const config of [null, [], { token: 'secret' }, { nested: { refresh_token: 'secret' } }, JSON.parse('{"__proto__":{}}'), { rooms: {} }])
     assert.throws(() => validateConfig(config));
@@ -82,7 +98,7 @@ test('Ingress, admin authorization, routing, revisions and restart persistence',
     assert.equal((await request('/api/config', 'PUT', { revision: null, config: { token: 'secret' } })).status, 400);
     assert.equal((await request('/api/config', 'PUT', null)).status, 400);
     assert.equal((await request('/api/config', 'PUT', { revision: null, config: { name: 'x'.repeat(524288) } })).status, 413);
-    const config = { house: [], brand: { name: 'Test home' }, tariff: { daily: 2 } };
+    const config = { house: [], brand: { name: 'Test home' }, tariff: { daily: 2 }, pets: { name: 'Purobot Ultra', entities: { status: 'sensor.box_state', scoop: 'button.box_scoop' } } };
     const saved = await (await request('/api/config', 'PUT', { revision: null, config })).json();
     assert.ok(saved.revision);
     const publication = await (await request('/api/publish', 'POST')).json();
@@ -95,6 +111,13 @@ test('Ingress, admin authorization, routing, revisions and restart persistence',
     assert.equal((await request('/api/config', 'PUT', { revision: null, config })).status, 409);
     assert.equal((await request('/')).headers.get('location'), base + '/dash.html');
     const script = await (await request('/config.js')).text();
+    const evaluateConfig = source => {
+      const context = { window: {}, location: { origin: url } };
+      vm.runInNewContext(source, context);
+      return JSON.parse(JSON.stringify(context.window.DASH_CONFIG));
+    };
+    assert.deepEqual(evaluateConfig(script).pets, config.pets);
+    assert.deepEqual(evaluateConfig(exportedConfig).pets, config.pets);
     assert.match(script, /location.origin/); assert.match(script, /setup.html/); assert.doesNotMatch(script, /Bearer|SUPERVISOR/);
     assert.equal((await request('/api/discovery')).status, 200);
     assert.equal((await request('/server.mjs')).status, 404);

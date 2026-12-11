@@ -5,10 +5,11 @@ const REL = {
   scenes: rxj(/(dynamic_scene|gradient_scene)/, (CONFIG.relevance || {}).scenes),
   media: /^media_player\./,
   vehicle: { test: id => { const v = CONFIG.vehicle || {}; return Object.values(v.entities || {}).includes(id) || !!(v.prefix && id.includes(v.prefix)); } },
+  pets: { test: id => Object.values(CONFIG.pets?.entities || {}).includes(id) },
   hazards: /^(geo_location\.|sensor\.volcano_|zone\.home$)/
 };
 let pq = 0;
-function queuePg() { if (!pq) pq = requestAnimationFrame(() => { pq = 0; const p = curPg(); if (p === "weather") drawWeather(); else if (p === "irrigation") drawIrr(); else if (p === "scenes") updScenes(); else if (p === "media") drawMedia(); else if (p === "vehicle") drawVehicle(); else if (p === "hazards") drawHaz(); }); }
+function queuePg() { if (!pq) pq = requestAnimationFrame(() => { pq = 0; const p = curPg(); if (p === "weather") drawWeather(); else if (p === "irrigation") drawIrr(); else if (p === "scenes") updScenes(); else if (p === "media") drawMedia(); else if (p === "vehicle") drawVehicle(); else if (p === "pets") drawPets(); else if (p === "hazards") drawHaz(); }); }
 
 
 // Skip re-writing a container when its markup has not changed. The pages below are redrawn on every related sensor update; rebuilding them

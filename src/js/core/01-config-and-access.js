@@ -13,13 +13,13 @@ const CONFIG = (() => {
   return Object.assign(d, u);
 })();
 let RU = null;   // the signed-in person's restrictions (CONFIG.users[<person id or HA name>]), or null = unrestricted
-const PAGE_ON = p => (!Array.isArray(CONFIG.pages) || CONFIG.pages.indexOf(p) > -1) && (!RU || !Array.isArray(RU.pages) || RU.pages.indexOf(p) > -1);   // CONFIG.pages = list of page ids to show; leave out = all pages
+const PAGE_ON = p => (p !== "pets" || !!CONFIG.pets) && (!Array.isArray(CONFIG.pages) || CONFIG.pages.indexOf(p) > -1) && (!RU || !Array.isArray(RU.pages) || RU.pages.indexOf(p) > -1);   // CONFIG.pages = list of page ids to show; leave out = all pages
 const E = k => (CONFIG.entities && CONFIG.entities[k]) || "unset." + k;   // named entity slots from config.js; a missing slot points at a nonexistent entity so that feature simply stays hidden
 const rxj = (base, extra) => new RegExp(base.source + (extra ? "|" + extra : ""));
 const ruSec = k => !(RU && RU.security && RU.security[k] === false);   // Security page parts a restricted person may use (alarm, detections, controls, playback)
 const camCtl = id => ruSec("controls") ? CONFIG.camControls[id] : null;
-const RU_ALL = ["home", "rooms", "climate", "security", "weather", "energy", "irrigation", "scenes", "media", "events", "vehicle", "hazards", "theme"];
-const RU_NAME = { home: "Home", rooms: "Rooms", climate: "Climate", security: "Security", weather: "Weather", energy: "Energy", irrigation: "Irrigation", scenes: "Scenes", media: "Media", events: "Events", vehicle: "Vehicle", hazards: "Hazards", theme: "Theme" };
+const RU_ALL = ["home", "rooms", "climate", "security", "weather", "energy", "irrigation", "scenes", "media", "events", "vehicle", "hazards", "theme", "pets"];
+const RU_NAME = { home: "Home", rooms: "Rooms", climate: "Climate", security: "Security", weather: "Weather", energy: "Energy", irrigation: "Irrigation", scenes: "Scenes", media: "Media", events: "Events", vehicle: "Vehicle", hazards: "Hazards", theme: "Theme", pets: "Pets" };
 const RU_SEC = [["alarm", "Alarm"], ["controls", "Camera controls"], ["playback", "Playback"], ["detections", "Detections"]];
 let ME = { id: "", name: "", pid: "", admin: false };   // the signed-in Home Assistant user
 // Who may see what is kept in ONE Home Assistant helper (entities.access, an input_text, 255 characters): "<first 8 characters of the user id>=<hex bit mask>", joined by commas.
@@ -27,8 +27,9 @@ let ME = { id: "", name: "", pid: "", admin: false };   // the signed-in Home As
 function accDecode(str) { const m = {}; String(str || "").split(",").forEach(x => { const q = x.split("="), n = parseInt(q[1], 16); if (q[0] && q[0].length >= 4 && n >= 0) m[q[0]] = n; }); return m; }
 function accEncode(m) { return Object.keys(m).map(k => k + "=" + m[k].toString(16)).join(","); }
 const accBit = (n, k) => Math.floor(n / Math.pow(2, k)) % 2 === 1;   // bits 17.. = rooms that are HIDDEN from this person (so an entry from before rooms existed still shows every room)
+const accPageBit = p => p === "pets" ? 31 : RU_ALL.indexOf(p);
 const accRooms = () => CONFIG.house.slice(0, 14);
-function accObj(n) { const hid = accRooms().some((r, k) => accBit(n, 17 + k)), o = { dyn: true, pages: RU_ALL.filter((p, i) => n & (1 << i)), security: RU_SEC.reduce((o, x, j) => { if (!(n & (1 << (13 + j)))) o[x[0]] = false; return o; }, {}) }; if (hid) o.rooms = CONFIG.house.filter((r, k) => k > 13 || !accBit(n, 17 + k)).map(r => r.id); return o; }
+function accObj(n) { const hid = accRooms().some((r, k) => accBit(n, 17 + k)), o = { dyn: true, pages: RU_ALL.filter(p => accBit(n, accPageBit(p))), security: RU_SEC.reduce((o, x, j) => { if (!(n & (1 << (13 + j)))) o[x[0]] = false; return o; }, {}) }; if (hid) o.rooms = CONFIG.house.filter((r, k) => k > 13 || !accBit(n, 17 + k)).map(r => r.id); return o; }
 const accMap = () => accDecode((states[E("access")] || {}).state);
 function ruFind(nm, pid) { const U = CONFIG.users || {}; nm = String(nm || "").toLowerCase(); pid = String(pid || "").toLowerCase(); return Object.keys(U).filter(k => [nm, pid].indexOf(k.toLowerCase()) > -1 && nm + pid)[0] || ""; }
 function ruResolve() {   // this person's restrictions: an admin is never restricted; then the helper; then a rule in config.js
@@ -45,7 +46,7 @@ function ruApply(o) {   // hides what this person may not use; the engine also s
     off.forEach(p => { css += 'nav a[href="#' + p + '"],#btab a[href="#' + p + '"],#mshe a[href="#' + p + '"]{display:none!important}'; });
     css += "#navset,#navset2,#outs,#hnp{display:none!important}#hc{pointer-events:none}#nacc{display:none!important}";   // no Settings link, no notification pop-up (it holds the "all off" switches and admin toggles)
     if (!PAGE_ON("security") || !ruSec("alarm")) css += "#al{display:none!important}";
-    if (!["climate", "weather", "energy", "irrigation", "media", "events", "vehicle", "hazards", "theme"].some(PAGE_ON)) css += "#bmore{display:none!important}";
+    if (!["climate", "weather", "energy", "irrigation", "media", "events", "vehicle", "pets", "hazards", "theme"].some(PAGE_ON)) css += "#bmore{display:none!important}";
     if (off.indexOf("media") > -1) css += "#npmini,#npfab,#npsheet{display:none!important}";
     if (left <= 1 || RU.header === false) css += "#hb{display:none!important}";
     if (!ruSec("alarm")) css += "#alp{display:none!important}";

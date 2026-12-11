@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { createStorage } from './storage.mjs';
 import { publishDashboard } from './publish.mjs';
+import { validatePetMapping } from './petkit.mjs';
 
 // No Supervisor credential is needed: every HA request uses the current user's token.
 export function haRequest(token, commands, url = 'ws://homeassistant:8123/api/websocket') {
@@ -41,6 +42,7 @@ export function validateConfig(config) {
   walk(config);
   for (const key of ['house', 'rooms', 'tiles', 'cameras', 'security', 'media', 'calendars', 'pages', 'disabledEntities'])
     if (key in config && !Array.isArray(config[key])) throw Object.assign(new Error(key + ' must be an array'), { status: 400 });
+  try { validatePetMapping(config.pets); } catch (e) { throw Object.assign(e, { status: 400 }); }
   return config;
 }
 
@@ -127,6 +129,7 @@ export function createServer({ dataDir = '/data', staticDir = path.dirname(fileU
         return reply(404, { error: 'Unknown API route' });
       }
       const files = { '/dash.html': ['dash.html', 'text/html'], '/brand-logo.js': ['brand-logo.js', 'text/javascript'], '/setup.html': ['setup.html', 'text/html'], '/setup.js': ['setup.js', 'text/javascript'], '/discovery.mjs': ['discovery.mjs', 'text/javascript'] };
+      files['/petkit.mjs'] = ['petkit.mjs', 'text/javascript'];
       files['/config-manager.mjs'] = ['config-manager.mjs', 'text/javascript'];
       files['/ranger-xlt.png'] = ['ranger-xlt.png', 'image/png'];
       files['/vehicle-art.js'] = ['vehicle-art.js', 'text/javascript'];

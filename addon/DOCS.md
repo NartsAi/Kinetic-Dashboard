@@ -36,6 +36,14 @@ Use the same Home Assistant origin for the parent page and `/local/` iframe, so 
 
 Publish again after saving configuration changes or upgrading the add-on, then reload the tablet page. If `www` did not exist before publication, restart HA once to enable `/local/`. If publication finds an existing unmanaged `www/kinetic` folder, back it up and rename it before retrying. Configuration changes are managed through the Kinetic add-on; the exported Settings shortcut opens the HA add-on list. HA's own header/sidebar remains part of the normal dashboard; the Android kiosk lock does not hide those frontend controls.
 
+## Pets · PETKIT Purobot Ultra
+
+Install the [PETKIT integration](https://github.com/Jezza34000/homeassistant_petkit) and add the Purobot Ultra (T6) to Home Assistant. In Kinetic Settings, refresh discovery, open **Pets · PETKIT Purobot Ultra**, select your device, and click **Suggest entity mappings**. The wizard fills blank mappings with exact entity IDs from the selected device. Review the suggested fields and fill any missing IDs from the Home Assistant device page. Click **Apply feature changes to editor**, then save. If you use the Lovelace iframe, republish the saved dashboard and reload its versioned URL.
+
+The panel uses the integration's actual Light and Privacy mode entities. Scoop needs an idle state and a clear occupancy sensor. Continue needs a paused cleaning state and clear occupancy. Home Assistant entity availability also applies. Cleaning delay uses the mapped number entity's range, step and unit.
+
+Recent toileting uses up to ten distinct event timestamps from the last seven days of Home Assistant Recorder history for **Last toileting event**. Enable image downloads in PETKIT and record that image entity to populate the history. **Last visit event** is an optional separate timestamp. **Last identified cat** is the integration's latest identification and is displayed separately from the history entries.
+
 ## Upstream comparison
 
 On 2026-11-21, `federico9292/Kinetic-Dashboard` main was exactly commit `b55df5b7436acf4200bc90e2baac286a20bf3b3a` (v1.5.9), the same upstream baseline used here. No newer changes needed merging. Our 1.8.0 version includes add-on and configuration features on top of that baseline.

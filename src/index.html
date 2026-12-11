@@ -22,6 +22,7 @@
 <!-- @include css/12-readability-and-palettes.css -->
 <!-- @include css/13-phone-nav.css -->
 <!-- @include css/14-vehicle.css -->
+<!-- @include css/27-pets.css -->
 <!-- @include css/15-hazards.css -->
 <!-- @include css/16-theme-page.css -->
 <!-- @include css/17-breathing-and-phone-tweaks.css -->
@@ -41,12 +42,12 @@
 <div id="bd"></div>
 <nav>
   <div class="t" id="outs">--°C</div>
-  <a href="#home" class="on">HOME</a><a href="#rooms">ROOMS</a><a href="#climate">CLIMATE</a><a href="#security">SECURITY</a><a href="#weather">WEATHER</a><a href="#energy">ENERGY</a><a href="#irrigation">IRRIGATION</a><a href="#scenes">SCENES</a><a href="#media">MEDIA</a><a href="#events">EVENTS</a><a href="#vehicle">VEHICLE</a><a href="#hazards">HAZARDS</a><a href="#theme">THEME</a><a href="/config/dashboard" id="navset" class="nset">SETTINGS</a>
+  <a href="#home" class="on">HOME</a><a href="#rooms">ROOMS</a><a href="#climate">CLIMATE</a><a href="#security">SECURITY</a><a href="#weather">WEATHER</a><a href="#energy">ENERGY</a><a href="#irrigation">IRRIGATION</a><a href="#scenes">SCENES</a><a href="#media">MEDIA</a><a href="#events">EVENTS</a><a href="#vehicle">VEHICLE</a><a href="#pets">PETS</a><a href="#hazards">HAZARDS</a><a href="#theme">THEME</a><a href="/config/dashboard" id="navset" class="nset">SETTINGS</a>
 </nav>
 <div id="btab"><a href="#home" data-i2="n-home"><span>Home</span></a><a href="#rooms" data-i2="n-rooms"><span>Rooms</span></a><a href="#scenes" data-i2="n-scenes"><span>Scenes</span></a><a href="#security" data-i2="n-cam"><span>Camera</span></a><button id="bmore" data-i2="n-more"><span>More</span></button></div>
 <div id="npmini" class="npoff"></div><div id="npfab"></div>
 <div id="npsheet"><div class="npbk" data-np="close"></div><div class="pn npb" id="npbody"></div></div>
-<div id="mshe"><a href="#climate" data-i2="n-climate"><span>Climate</span></a><a href="#weather" data-i2="n-weather"><span>Weather</span></a><a href="#energy" data-i2="n-energy"><span>Energy</span></a><a href="#irrigation" data-i2="n-irr"><span>Irrigation</span></a><a href="#media" data-i2="music-note"><span>Media</span></a><a href="#events" data-i2="n-events"><span>Events</span></a><a href="#vehicle" data-i2="v-car"><span>Vehicle</span></a><a href="#hazards" data-i2="volcano"><span>Hazards</span></a><a href="#theme" data-i2="n-palette"><span>Theme</span></a><a href="/config/dashboard" id="navset2" data-i2="n-set"><span>Settings</span></a></div>
+<div id="mshe"><a href="#climate" data-i2="n-climate"><span>Climate</span></a><a href="#weather" data-i2="n-weather"><span>Weather</span></a><a href="#energy" data-i2="n-energy"><span>Energy</span></a><a href="#irrigation" data-i2="n-irr"><span>Irrigation</span></a><a href="#media" data-i2="music-note"><span>Media</span></a><a href="#events" data-i2="n-events"><span>Events</span></a><a href="#vehicle" data-i2="v-car"><span>Vehicle</span></a><a href="#pets" data-i2="paw"><span>Pets</span></a><a href="#hazards" data-i2="volcano"><span>Hazards</span></a><a href="#theme" data-i2="n-palette"><span>Theme</span></a><a href="/config/dashboard" id="navset2" data-i2="n-set"><span>Settings</span></a></div>
 <div class="main">
   <header><button id="hb" aria-label="Menu" data-i="menu"></button><h1 id="ttl">Home</h1><div id="hnp" class="npoff"></div><div class="hr"><button id="al" class="al s-x" data-i="shield-outline"></button><span id="st" class="bad">CONNECTING</span><span id="bat" hidden></span><div id="hc" role="button" aria-label="Notifications"><i id="nacc"></i><span id="clk">--:--</span></div></div></header>
 
@@ -81,6 +82,7 @@
 
   <div id="theme" class="page"></div>
   <div id="vehicle" class="page"></div>
+  <div id="pets" class="page"></div>
   <div id="hazards" class="page"></div>
 
   <div id="climate" class="page"><div id="gsum" class="pn"></div><div id="grid"></div><div class="dots" id="gdots"></div></div>
@@ -127,6 +129,7 @@
 <!-- @include js/modules/20-weather.js -->
 <!-- @include js/modules/21-irrigation.js -->
 <!-- @include js/modules/22-vehicle.js -->
+<!-- @include js/modules/42-pets.js -->
 <!-- @include js/modules/23-soil-moisture-history.js -->
 <!-- @include js/modules/24-scenes.js -->
 <!-- @include js/modules/25-live-updates.js -->
